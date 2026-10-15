@@ -118,6 +118,43 @@ for the parameter reference. In short: every environment-specific value
 widget, not a hardcoded value — pointing this at a different Event Hub, or a
 real Kafka cluster, needs no code changes, only different widget values.
 
+## Path to production (deliberately out of scope for this POC)
+
+This is a POC, scoped to proving the pattern works, not a production
+pipeline — the gaps below are known, not accidental. Worth naming explicitly
+rather than leaving implicit:
+
+- **Continuous trigger, not `availableNow`.** The pipeline currently uses
+  `trigger(availableNow=True)` — process everything currently available,
+  then stop. That's the right choice for a POC you run on demand, but a
+  production version would run as a standing job with
+  `trigger(processingTime="30 seconds")` (or similar), deployed via a
+  Databricks Job with its own cluster rather than an ad hoc notebook run,
+  so it keeps consuming as new events arrive instead of needing to be
+  re-triggered.
+- **Schema evolution.** `event_schema` is hardcoded to the POC's demo event
+  shape. A real source will add/rename/change fields over time. Production
+  would need either a schema registry (Confluent Schema Registry works over
+  Event Hub's Kafka endpoint too) or a tolerant ingestion pattern — e.g.
+  land the raw JSON string first (schema-on-read), parse into a typed table
+  as a separate step, and handle unparseable records explicitly rather than
+  letting `from_json` silently null them out.
+- **Monitoring.** Right now, success/failure is only visible by checking the
+  job run in the Databricks UI after the fact. Production needs: streaming
+  query metrics (input rate, processing rate, batch duration — available via
+  `query.lastProgress` / `query.status`) wired into whatever the team
+  already uses for alerting, plus alerting on consumer lag so a stalled
+  pipeline doesn't go unnoticed.
+- **Error handling / dead-letter path.** There's currently no handling for
+  malformed messages — a record that fails `from_json` parsing just becomes
+  nulls in the output row rather than being surfaced or quarantined. A
+  production version would route parse failures to a separate dead-letter
+  table for inspection instead of silently dropping the detail.
+
+None of these are difficult individually — they're the standard hardening
+steps for any streaming pipeline — but doing them for a one-off POC would
+have been premature before confirming the core pattern even works.
+
 ## Next steps
 
 - **Second reusable template, real Kafka target (not yet started):** build
