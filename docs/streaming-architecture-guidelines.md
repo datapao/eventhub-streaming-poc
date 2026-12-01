@@ -25,7 +25,7 @@ Code: [`templates/eventhub-kafka-ingestion/`](../templates/eventhub-kafka-ingest
 Event Hub exposes a protocol-compatibility layer that speaks the Kafka wire
 protocol. A pipeline against Event Hub's Kafka endpoint exercises genuine
 Kafka structured-streaming mechanics (`format("kafka")`, `subscribe`,
-consumer offsets, SASL auth, checkpoints), not a simulation of them, while
+partitions and offsets, SASL auth, checkpoints), not a simulation of them, while
 only standing up one Azure resource.
 
 Event Hub is not Kafka internally. It's a separate, proprietary Microsoft
@@ -33,7 +33,8 @@ system (native protocol is AMQP) that added Kafka protocol support as a
 compatibility layer. This POC covers Event Hub integration and the Kafka
 consumer-side API surface, but not Kafka-specific infrastructure concerns
 (broker management, partition rebalancing, Kafka Connect, Confluent Schema
-Registry). A real Kafka target (see "Next steps") would cover that gap.
+Registry). Running the same template against a real Kafka cluster would
+cover that gap.
 
 ## Infrastructure decisions
 
@@ -96,6 +97,11 @@ real production delivery.
 5. **Event Hub Basic tier silently can't do Kafka.** Confirmed only at
    stream-start time, with a clear error message once you get there, but easy
    to miss up front when following a generic Event Hub quickstart.
+7. **Spark tracks offsets in the checkpoint, not in a Kafka consumer group.**
+   `startingOffsets` only matters on the very first run; afterwards the
+   checkpoint decides where the stream resumes. Consumer-group lag views in the
+   Azure portal won't reflect this stream's progress, so monitor it via
+   streaming query metrics instead.
 6. **Single-user cluster identity mismatches.** A personal cluster was pinned
    to `single_user_name` without the email domain, causing every command to
    fail with a `PERMISSION_DENIED` single-user check. A workspace
@@ -115,32 +121,27 @@ cluster, needs no code changes, only different widget values.
 This is a POC, scoped to proving the pattern works, not a production
 pipeline. The gaps below are known, not accidental.
 
-- **Continuous trigger, not `availableNow`.** The pipeline currently uses
-  `trigger(availableNow=True)`: process everything currently available, then
-  stop. That's the right choice for a POC run on demand, but a production
-  version would run as a standing job with
-  `trigger(processingTime="30 seconds")` (or similar), deployed via a
-  Databricks Job with its own cluster rather than an ad hoc notebook run, so
-  it keeps consuming as new events arrive instead of needing to be
-  re-triggered.
+- **Run continuously as a Job.** The notebook defaults to
+  `trigger(availableNow=True)` (process everything available, then stop) and
+  supports continuous mode via the `trigger_interval` widget. A production
+  version would run continuously as a Databricks Job on its own compute
+  (with retries) rather than as an ad hoc notebook command.
 - **Schema evolution.** `event_schema` is hardcoded to the POC's demo event
   shape. A real source will add, rename, or change fields over time.
   Production would need either a schema registry (Confluent Schema Registry
-  works over Event Hub's Kafka endpoint too) or a tolerant ingestion pattern,
-  e.g. land the raw JSON string first (schema-on-read), parse into a typed
-  table as a separate step, and handle unparseable records explicitly rather
-  than letting `from_json` silently null them out.
+  works over Event Hub's Kafka endpoint too) or a tolerant ingestion pattern.
+  Bronze already keeps the raw JSON string (`raw_value`), so the next step is
+  parsing into a typed silver table as a separate stage.
 - **Monitoring.** Right now, success/failure is only visible by checking the
   job run in the Databricks UI after the fact. Production needs: streaming
   query metrics (input rate, processing rate, batch duration, available via
   `query.lastProgress` / `query.status`) wired into whatever the team
   already uses for alerting, plus alerting on consumer lag so a stalled
   pipeline doesn't go unnoticed.
-- **Error handling / dead-letter path.** There's currently no handling for
-  malformed messages. A record that fails `from_json` parsing just becomes
-  nulls in the output row rather than being surfaced or quarantined. A
-  production version would route parse failures to a separate dead-letter
-  table for inspection instead of silently dropping the detail.
+- **Error handling / dead-letter path.** Malformed messages are currently
+  flagged with `_parse_error = true` and keep their `raw_value`, so nothing
+  is silently lost, but they still land in the bronze table. A production
+  version would route them to a separate dead-letter table and alert on it.
 
 None of these are difficult individually, they're the standard hardening
 steps for any streaming pipeline, but doing them for a one-off POC would have

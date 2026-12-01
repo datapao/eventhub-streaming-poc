@@ -9,7 +9,10 @@ Kafka-compatible endpoint and lands records into a Delta table.
    Kafka-protocol credential as the consumer, useful for demos/dry runs.
 2. Reads from the Event Hub using `spark.readStream.format("kafka")`, the same
    connector and options you'd use against a real Kafka cluster.
-3. Writes to a Delta table in Unity Catalog, with a checkpoint stored in a UC volume.
+3. Writes a bronze Delta table in Unity Catalog (checkpoint in a UC volume). Each row
+   keeps the raw payload (`raw_value`) and Kafka metadata (`topic`, `partition`,
+   `offset`, `kafka_key`, `kafka_timestamp`) next to the parsed fields, plus a
+   `_parse_error` flag for records `from_json` could not parse.
 
 ## Prerequisites
 
@@ -37,6 +40,10 @@ Change only the notebook widgets, no code edits needed:
 | `secret_scope` / `secret_key` | Where the SAS connection string is stored |
 | `catalog` / `schema` / `table` | Delta destination |
 | `num_test_events` | Set to `0` once real data is flowing |
+| `trigger_interval` | Empty = `availableNow` (process backlog, then stop); e.g. `10 seconds` = run continuously |
+| `max_offsets_per_trigger` | Cap records per micro-batch (empty = no limit) |
+| `include_bad_event` | `true` = also produce one malformed message, to demo parse-error handling |
+| `reset_demo` | `true` = drop the target table and checkpoint first, so the stream replays from `earliest` |
 
 Because this uses the standard Kafka Spark connector, pointing it at a real Kafka
 cluster (Confluent, MSK, on-prem) instead of Event Hub only requires changing the
@@ -48,6 +55,10 @@ cluster (Confluent, MSK, on-prem) instead of Event Hub only requires changing th
 - Auth is a SAS key, not Azure AD OAuth. See
   `docs/streaming-architecture-guidelines.md` for why, and when AAD is worth the
   extra setup.
-- `trigger(availableNow=True)` processes what's currently available and stops.
-  For a continuously running pipeline, switch to `trigger(processingTime=...)`
-  and run it as a job instead of an ad hoc notebook command.
+- Continuous mode is available via `trigger_interval`, but for production it should
+  run as a Databricks Job on its own compute, not as an ad hoc notebook command.
+- Parse failures are flagged (`_parse_error`) in bronze, not routed to a separate
+  dead-letter table.
+- `startingOffsets=earliest` only applies to the first run (no checkpoint). After that
+  the checkpoint decides where the stream resumes; Event Hub retention (Standard: up to
+  7 days) limits how far back a reset can replay.
