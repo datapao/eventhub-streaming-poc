@@ -34,6 +34,7 @@ dbutils.widgets.text("schema", "streaming_poc", "Target UC schema")
 dbutils.widgets.text("table", "poc_events_bronze", "Target Delta table")
 dbutils.widgets.text("num_test_events", "10", "Number of test events to produce (0 = skip producing)")
 dbutils.widgets.text("trigger_interval", "", "Trigger processingTime interval, e.g. '10 seconds' (empty = availableNow batch mode)")
+dbutils.widgets.text("max_offsets_per_trigger", "", "maxOffsetsPerTrigger, e.g. '1000' (empty = no limit)")
 
 eventhub_namespace = dbutils.widgets.get("eventhub_namespace")
 eventhub_name = dbutils.widgets.get("eventhub_name")
@@ -44,6 +45,7 @@ schema = dbutils.widgets.get("schema")
 table = dbutils.widgets.get("table")
 num_test_events = int(dbutils.widgets.get("num_test_events"))
 trigger_interval = dbutils.widgets.get("trigger_interval").strip()
+max_offsets_per_trigger = dbutils.widgets.get("max_offsets_per_trigger").strip()
 
 bootstrap_servers = f"{eventhub_namespace}.servicebus.windows.net:9093"
 # .strip() guards against a trailing newline from how the secret was stored
@@ -117,7 +119,7 @@ event_schema = StructType([
     StructField("produced_at", DoubleType()),
 ])
 
-kafka_df = (
+kafka_reader = (
     spark.readStream.format("kafka")
     .option("kafka.bootstrap.servers", bootstrap_servers)
     .option("kafka.security.protocol", "SASL_SSL")
@@ -132,8 +134,12 @@ kafka_df = (
     )
     .option("subscribe", eventhub_name)
     .option("startingOffsets", "earliest")
-    .load()
 )
+
+if max_offsets_per_trigger:
+    kafka_reader = kafka_reader.option("maxOffsetsPerTrigger", max_offsets_per_trigger)
+
+kafka_df = kafka_reader.load()
 
 parsed_df = (
     kafka_df
