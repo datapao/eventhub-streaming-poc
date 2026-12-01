@@ -6,8 +6,8 @@ Kafka-compatible endpoint and lands records into a Delta table.
 ## What it does
 
 1. (Optional) Produces a few test JSON events into the Event Hub, using the same
-   Kafka-protocol credential as the consumer — useful for demos/dry runs.
-2. Reads from the Event Hub using `spark.readStream.format("kafka")` — the same
+   Kafka-protocol credential as the consumer, useful for demos/dry runs.
+2. Reads from the Event Hub using `spark.readStream.format("kafka")`, the same
    connector and options you'd use against a real Kafka cluster.
 3. Writes to a Delta table in Unity Catalog, with a checkpoint stored in a UC volume.
 
@@ -15,7 +15,7 @@ Kafka-compatible endpoint and lands records into a Delta table.
 
 - An Event Hub namespace with Kafka enabled (`kafkaEnabled: true` on the namespace).
 - A SAS authorization rule on the target hub with `Listen` (+ `Send` if you want to
-  use the built-in test producer), scoped to that hub only — not the namespace-wide
+  use the built-in test producer), scoped to that hub only, not the namespace-wide
   `RootManageSharedAccessKey`.
 - That connection string stored as a Databricks secret (never as plaintext):
   ```
@@ -28,7 +28,7 @@ Kafka-compatible endpoint and lands records into a Delta table.
 
 ## Reusing against a different source
 
-Change only the notebook widgets — no code edits needed:
+Change only the notebook widgets, no code edits needed:
 
 | Widget | Meaning |
 |---|---|
@@ -40,14 +40,14 @@ Change only the notebook widgets — no code edits needed:
 
 Because this uses the standard Kafka Spark connector, pointing it at a real Kafka
 cluster (Confluent, MSK, on-prem) instead of Event Hub only requires changing the
-`kafka.bootstrap.servers` / auth options — the read/write logic is unchanged.
+`kafka.bootstrap.servers` / auth options. The read/write logic is unchanged.
 
 ## Known limitations (POC scope)
 
-- Schema is hardcoded for the demo event shape — swap `event_schema` for your own.
-- Auth is a SAS key, not Azure AD OAuth — see
+- Schema is hardcoded for the demo event shape, swap `event_schema` for your own.
+- Auth is a SAS key, not Azure AD OAuth. See
   `docs/streaming-architecture-guidelines.md` for why, and when AAD is worth the
   extra setup.
-- `trigger(availableNow=True)` processes what's currently available and stops —
-  for a continuously running pipeline, switch to `trigger(processingTime=...)`
+- `trigger(availableNow=True)` processes what's currently available and stops.
+  For a continuously running pipeline, switch to `trigger(processingTime=...)`
   and run it as a job instead of an ad hoc notebook command.

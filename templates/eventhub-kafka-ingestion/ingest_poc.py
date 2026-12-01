@@ -5,7 +5,7 @@
 # MAGIC Reusable template: reads events from an Azure Event Hub via its Kafka-compatible
 # MAGIC endpoint using Spark Structured Streaming, and lands them as a bronze Delta table.
 # MAGIC
-# MAGIC To reuse against a different Event Hub, change only the widget values below —
+# MAGIC To reuse against a different Event Hub, change only the widget values below,
 # MAGIC no code changes needed.
 # MAGIC
 # MAGIC Includes a small test-event producer (widget-controlled) so the template is
@@ -16,7 +16,7 @@
 # MAGIC %md ## Install dependencies first (before reading any widgets)
 # MAGIC
 # MAGIC `restartPython()` clears all Python state, so this must run before any
-# MAGIC variables are set below — otherwise they'd be wiped out from under later cells.
+# MAGIC variables are set below, otherwise they'd be wiped out from under later cells.
 
 # COMMAND ----------
 
@@ -45,7 +45,7 @@ num_test_events = int(dbutils.widgets.get("num_test_events"))
 
 bootstrap_servers = f"{eventhub_namespace}.servicebus.windows.net:9093"
 # .strip() guards against a trailing newline from how the secret was stored
-# (e.g. `az ... -o tsv` appends one) — an embedded newline breaks the JAAS
+# (e.g. `az ... -o tsv` appends one), an embedded newline breaks the JAAS
 # config parser below with a cryptic "Value not specified for key ';'" error.
 connection_string = dbutils.secrets.get(scope=secret_scope, key=secret_key).strip()
 
@@ -65,7 +65,7 @@ target_table = f"`{catalog}`.`{schema}`.`{table}`"
 
 # MAGIC %md ## (Optional) Produce a handful of test events
 # MAGIC
-# MAGIC Uses the same Kafka-protocol endpoint and credential as the consumer below —
+# MAGIC Uses the same Kafka-protocol endpoint and credential as the consumer below,
 # MAGIC demonstrates the producer side without needing a separate external system.
 # MAGIC Set `num_test_events` to 0 to skip this when real data is already flowing.
 
@@ -122,7 +122,7 @@ kafka_df = (
     .option("kafka.sasl.mechanism", "PLAIN")
     .option(
         # Databricks shades/relocates its bundled Kafka client classes under
-        # "kafkashaded.*" — the unshaded org.apache.kafka... class name
+        # "kafkashaded.*", the unshaded org.apache.kafka... class name
         # fails with "unable to find LoginModule class" on Databricks clusters.
         "kafka.sasl.jaas.config",
         'kafkashaded.org.apache.kafka.common.security.plain.PlainLoginModule required '
