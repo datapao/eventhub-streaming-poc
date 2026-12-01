@@ -5,11 +5,11 @@ Live demo plan for the talk and the hands-on exercise after it, using
 
 ## Day before (rehearsal)
 
-- [ ] Event Hub namespace is up, **Standard** tier, Kafka enabled; `poc-events` exists.
-- [ ] Secret `streaming-poc-cintia / eventhub-conn-str` still resolves (SAS keys may have been rotated).
-- [ ] Use the same cluster you'll present on; confirm `confluent-kafka` installs (cell 3).
-- [ ] Full dry run: `reset_demo=true` once, then run every act below in order.
-- [ ] Set `reset_demo` back to `false`.
+- [x] Event Hub namespace is up, **Standard** tier, Kafka enabled; `poc-events` exists.
+- [x] Secret `streaming-poc-cintia / eventhub-conn-str` still resolves (SAS keys may have been rotated).
+- [x] Use the same cluster you'll present on; confirm `confluent-kafka` installs (cell 3).
+- [x] Full dry run: `reset_demo=true` once, then run every act below in order.
+- [x] Set `reset_demo` back to `false`.
 - [x] Rehearsal done (Dec 1): Acts 1-11 passed on the demo cluster. Its result was kept as the fallback table `poc_events_bronze_backup` (see **Fallbacks**), then the demo was reset.
 
 ## 15 minutes before
