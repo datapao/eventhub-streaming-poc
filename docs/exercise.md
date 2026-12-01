@@ -24,10 +24,19 @@ Work alone or in pairs. You'll extend the demo notebook step by step. Each level
 ## Level 0: Setup (10 min)
 
 1. Clone the repo into your own Git folder and create a branch called `exercise/<your-name>`.
-2. Open `templates/eventhub-kafka-ingestion/ingest_poc` and attach a **classic cluster** (not serverless, see the warning above).
-3. Change the **table** widget to `poc_events_<your-name>`. Leave the other widgets as they are.
+2. Open `templates/eventhub-kafka-ingestion/ingest_poc` and attach the cluster **`streaming-exercise-shared`** (not serverless, see the warning above). If it's stopped, start it: that takes about 7 minutes.
+3. Pick where your tables go, using the **first option that works for you**, and set the **catalog** and **schema** widgets:
+
+   | Option | When | `catalog` widget | `schema` widget |
+   |---|---|---|---|
+   | A. Your own catalog | You have a personal catalog | your catalog | `streaming_poc` |
+   | B. Shared sandbox | You can create a schema in `datapao_cns` | `datapao_cns` | `streaming_poc_<your-name>` |
+   | C. Request a catalog | Neither A nor B works | the catalog you get | `streaming_poc` |
+
+   To check option B, run `CREATE SCHEMA IF NOT EXISTS datapao_cns.streaming_poc_<your-name>` in the SQL editor. A permission error means: use option C. For option C, ask a workspace admin for a catalog in the **it-support** channel in Teams, **before the session**, as it may take a while.
+4. Change the **table** widget to `poc_events_<your-name>`. Leave the other widgets as they are.
    This gives you your own table and your own checkpoint, so you don't break anyone else's stream.
-4. Run the cells from top to bottom, one at a time, in batch mode (`trigger_interval` empty).
+5. Run the cells from top to bottom, one at a time, in batch mode (`trigger_interval` empty). The setup cell creates your schema and its `checkpoints` volume if they don't exist yet.
 
 **Done when:** **Summary per producer run** shows your `run_id` with 10 events and 0 parse errors.
 
@@ -92,6 +101,7 @@ Only read the hint for your level when you're stuck.
 ### Level 0
 - Cloning: in your workspace, **Create > Git folder**, paste the repo URL. Create the branch from the Git dialog.
 - If **Config** fails reading the secret, tell the presenter: you may be missing access to the secret scope.
+- **Permission error in the setup cell** (`CREATE SCHEMA` or `CREATE VOLUME`)? You can't create objects in the catalog you picked. Go to the next option in the table in step 3, re-run **Config**, then the setup cell. If none of the options work, tell the presenter.
 - `NameError` after the first cell? The install cell restarts Python. Run the cells after it again, in order.
 - **Consume cell runs for minutes without output?** Check the compute selector: if it says *Serverless*, switch to the cluster and run the notebook again from the top.
 
