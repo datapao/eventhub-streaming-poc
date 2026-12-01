@@ -12,6 +12,8 @@ Work alone or in pairs. You'll extend the demo notebook step by step. Each level
 **30 minutes?** Do Level 0 and Level 1. Level 2 if you're fast.
 **60 minutes?** Aim for Level 2. Level 3 is a stretch goal, nobody is expected to finish it.
 
+> **Use a classic cluster, not serverless.** On serverless compute, the Spark Kafka reader can't connect to Event Hub here: the consume cell hangs without an error. Producing works, which makes it confusing. Attach the cluster you were given.
+
 **Rules**
 - Stuck for more than 5 minutes? Read the hint for your level at the bottom of this page. That's what it's for.
 - Run cells one at a time. After changing a widget, re-run the **Config: widgets and secret** cell.
@@ -22,7 +24,7 @@ Work alone or in pairs. You'll extend the demo notebook step by step. Each level
 ## Level 0: Setup (10 min)
 
 1. Clone the repo into your own Git folder and create a branch called `exercise/<your-name>`.
-2. Open `templates/eventhub-kafka-ingestion/ingest_poc` and attach a cluster.
+2. Open `templates/eventhub-kafka-ingestion/ingest_poc` and attach a **classic cluster** (not serverless, see the warning above).
 3. Change the **table** widget to `poc_events_<your-name>`. Leave the other widgets as they are.
    This gives you your own table and your own checkpoint, so you don't break anyone else's stream.
 4. Run the cells from top to bottom, one at a time, in batch mode (`trigger_interval` empty).
@@ -91,6 +93,7 @@ Only read the hint for your level when you're stuck.
 - Cloning: in your workspace, **Create > Git folder**, paste the repo URL. Create the branch from the Git dialog.
 - If **Config** fails reading the secret, tell the presenter: you may be missing access to the secret scope.
 - `NameError` after the first cell? The install cell restarts Python. Run the cells after it again, in order.
+- **Consume cell runs for minutes without output?** Check the compute selector: if it says *Serverless*, switch to the cluster and run the notebook again from the top.
 
 ### Level 1
 - Only purchase events get an amount, for example:
