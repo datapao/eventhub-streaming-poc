@@ -33,7 +33,7 @@ Work alone or in pairs. You'll extend the demo notebook step by step. Each level
    | B. Shared sandbox | You can create a schema in `datapao_cns` | `datapao_cns` | `streaming_poc_<your-name>` |
    | C. Request a catalog | Neither A nor B works | the catalog you get | `streaming_poc` |
 
-   To check option B, run `CREATE SCHEMA IF NOT EXISTS datapao_cns.streaming_poc_<your-name>` in the SQL editor. A permission error means: use option C. For option C, ask a workspace admin for a catalog in the **it-support** channel in Teams, **before the session**, as it may take a while.
+   To check option B, run `CREATE SCHEMA IF NOT EXISTS datapao_cns.streaming_poc_<your-name>` in the SQL editor. A permission error means: use option C. For option C, ask a workspace admin for a catalog in the **it-support** channel on Slack, **before the session**, as it may take a while.
 4. Change the **table** widget to `poc_events_<your-name>`. Leave the other widgets as they are.
    This gives you your own table and your own checkpoint, so you don't break anyone else's stream.
 5. Run the cells from top to bottom, one at a time, in batch mode (`trigger_interval` empty). The setup cell creates your schema and its `checkpoints` volume if they don't exist yet.

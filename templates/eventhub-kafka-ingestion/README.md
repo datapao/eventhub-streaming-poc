@@ -51,6 +51,9 @@ cluster (Confluent, MSK, on-prem) instead of Event Hub only requires changing th
 
 ## Known limitations (POC scope)
 
+- Classic compute only: on serverless, the Spark Kafka reader can't connect to
+  Event Hub in this workspace (the consume cell hangs without an error). Tested
+  on DBR 15.4, in dedicated and standard access mode.
 - Schema is hardcoded for the demo event shape, swap `event_schema` for your own.
 - Auth is a SAS key, not Azure AD OAuth. See
   `docs/streaming-architecture-guidelines.md` for why, and when AAD is worth the

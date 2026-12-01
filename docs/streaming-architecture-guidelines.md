@@ -97,16 +97,30 @@ real production delivery.
 5. **Event Hub Basic tier silently can't do Kafka.** Confirmed only at
    stream-start time, with a clear error message once you get there, but easy
    to miss up front when following a generic Event Hub quickstart.
-7. **Spark tracks offsets in the checkpoint, not in a Kafka consumer group.**
-   `startingOffsets` only matters on the very first run; afterwards the
-   checkpoint decides where the stream resumes. Consumer-group lag views in the
-   Azure portal won't reflect this stream's progress, so monitor it via
-   streaming query metrics instead.
 6. **Single-user cluster identity mismatches.** A personal cluster was pinned
    to `single_user_name` without the email domain, causing every command to
    fail with a `PERMISSION_DENIED` single-user check. A workspace
    provisioning issue unrelated to this pipeline's logic, fixed by the
    workspace admin.
+7. **Spark tracks offsets in the checkpoint, not in a Kafka consumer group.**
+   `startingOffsets` only matters on the very first run; afterwards the
+   checkpoint decides where the stream resumes. Consumer-group lag views in the
+   Azure portal won't reflect this stream's progress, so monitor it via
+   streaming query metrics instead.
+8. **The Spark Kafka reader hangs on serverless.** In this workspace,
+   producing from serverless works, but `readStream.format("kafka")` never
+   connects to Event Hub: the cell runs for minutes with no error. Use classic
+   compute. Tested working on DBR 15.4 in both dedicated (single-user) and
+   standard access mode.
+9. **Short retention can break a resume.** `poc-events` keeps events for only
+   1 hour. If events expire before the stream has read them, its checkpoint
+   points at offsets that no longer exist, and the next run can fail with a
+   data-loss error (Spark's default `failOnDataLoss=true`). Consume regularly,
+   raise retention (Standard tier: up to 7 days), or reset table and checkpoint.
+10. **Adding a field needs `mergeSchema`.** A streaming append to an existing
+    Delta table rejects new columns (DBR 15.4: `[_LEGACY_ERROR_TEMP_DELTA_0007]
+    A schema mismatch detected when writing to the Delta table`) until
+    `.option("mergeSchema", "true")` is set on the stream writer.
 
 ## How this is reusable
 
