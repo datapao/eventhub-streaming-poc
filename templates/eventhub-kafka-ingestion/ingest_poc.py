@@ -33,6 +33,7 @@ dbutils.widgets.text("catalog", "cintia-gordos-catalog", "Target UC catalog")
 dbutils.widgets.text("schema", "streaming_poc", "Target UC schema")
 dbutils.widgets.text("table", "poc_events_bronze", "Target Delta table")
 dbutils.widgets.text("num_test_events", "10", "Number of test events to produce (0 = skip producing)")
+dbutils.widgets.text("trigger_interval", "", "Trigger processingTime interval, e.g. '10 seconds' (empty = availableNow batch mode)")
 
 eventhub_namespace = dbutils.widgets.get("eventhub_namespace")
 eventhub_name = dbutils.widgets.get("eventhub_name")
@@ -42,6 +43,7 @@ catalog = dbutils.widgets.get("catalog")
 schema = dbutils.widgets.get("schema")
 table = dbutils.widgets.get("table")
 num_test_events = int(dbutils.widgets.get("num_test_events"))
+trigger_interval = dbutils.widgets.get("trigger_interval").strip()
 
 bootstrap_servers = f"{eventhub_namespace}.servicebus.windows.net:9093"
 # .strip() guards against a trailing newline from how the secret was stored
@@ -140,17 +142,23 @@ parsed_df = (
     .withColumn("ingested_at", current_timestamp())
 )
 
+trigger_kwargs = {"processingTime": trigger_interval} if trigger_interval else {"availableNow": True}
+
 query = (
     parsed_df.writeStream
     .format("delta")
     .outputMode("append")
     .option("checkpointLocation", checkpoint_path)
-    .trigger(availableNow=True)
+    .trigger(**trigger_kwargs)
     .toTable(target_table)
 )
 
-query.awaitTermination()
-print(f"Stream finished. Wrote to {target_table}")
+if trigger_interval:
+    print(f"Stream running continuously (processingTime={trigger_interval}). "
+          f"Call query.stop() to stop it, then re-run this cell to see it resume from the checkpoint.")
+else:
+    query.awaitTermination()
+    print(f"Stream finished. Wrote to {target_table}")
 
 # COMMAND ----------
 
