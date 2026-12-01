@@ -34,7 +34,7 @@ Live demo plan for the talk and the hands-on exercise after it, using
 | 7 | Q&A | 5 |
 | 8 | Hands-on exercise (`docs/exercise.md` on `main`) | 30-60 |
 
-Slides 1-4 are scripted in `talk-script.md`. **Before the exercise** (e.g. at the start of Q&A): start the cluster `streaming-exercise-shared` (about 7 minutes cold start) and share the link to `docs/exercise.md`.
+**Before the exercise** (e.g. at the start of Q&A): start the cluster `streaming-exercise-shared` (about 7 minutes cold start) and share the link to `docs/exercise.md`.
 
 Concept mapping slide for section 3:
 
