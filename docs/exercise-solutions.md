@@ -2,7 +2,7 @@
 
 Solutions for `docs/exercise.md`. Variable names match the `ingest_poc` notebook (`catalog`, `schema`, `table`, `target_table`, `checkpoint_path`, `event_types`).
 
-**Tested:** the Level 1 schema error and `mergeSchema` fix, Level 2 and Level 3 (including the bonus error) were run against the real `poc_events_bronze` data. The Level 1 producer change was not run end to end.
+**Tested end to end** on `cintia.gordos cluster` (DBR 15.4) on Dec 1, 2026, against the real Event Hub with a scratch participant table: all levels, including both bonus variants, behave as described below. Error messages are quoted as they appear on DBR 15.4; serverless shows different error codes for the same errors (noted where relevant).
 
 ---
 
@@ -13,6 +13,7 @@ No code. The only change is the **table** widget: `poc_events_<name>`. Checkpoin
 **Check:** **Summary per producer run** shows the participant's `run_id` with 10 events, 0 parse errors.
 
 **Common problems**
+- Consume cell hangs for minutes with no output or error: the notebook is attached to **serverless**. The producer works there, but the Spark Kafka reader never connects to Event Hub (seen in testing, Dec 1). Switch to the cluster and re-run from the top.
 - Secret access error in **Config**: the participant needs READ on the `streaming-poc-cintia` secret scope.
 - `NameError`: cells run before the install cell's Python restart finished. Re-run from **Config** down.
 - Permission error creating the table or checkpoint: missing rights on `cintia-gordos-catalog.streaming_poc` or the `checkpoints` volume.
@@ -50,13 +51,15 @@ event_schema = StructType([
 ])
 ```
 
-**3. The expected error** on the next consume:
+**3. The expected error** on the next consume (the cell fails with "Some streams terminated before this command could finish!"):
 
 ```
-[DELTA_METADATA_MISMATCH] A metadata mismatch was detected when writing to the Delta table.
-- A schema mismatch detected when writing to the Delta table ...
-To enable schema migration using DataFrameWriter or DataStreamWriter, please set: '.option("mergeSchema", "true")'.
+[_LEGACY_ERROR_TEMP_DELTA_0007] A schema mismatch detected when writing to the Delta table (Table ID: ...).
+To enable schema migration using DataFrameWriter or DataStreamWriter, please set:
+'.option("mergeSchema", "true")'.
 ```
+
+(On serverless the same error starts with `[DELTA_METADATA_MISMATCH]`.)
 
 **4. Fix:** allow the new column on the stream writer.
 
@@ -84,7 +87,7 @@ display(spark.sql(f"""
 """))
 ```
 
-Purchases from the new run have an amount; other event types and older rows show `NULL`.
+Purchases from the new run have an amount; other event types and older rows show `NULL`. (Tested: 2 purchases with amounts 31.74 and 224.01, 8 other events and all 10 rows of the previous run `NULL`.)
 
 **Think-about answer:** if `amount` is only added to the producer, `from_json` silently drops it. No error, the data is just missing. That's why schema changes need to be coordinated with the producer team, or handled with a schema registry.
 
@@ -117,7 +120,7 @@ dlq_query.awaitTermination()
 display(spark.table(deadletter_table).orderBy("kafka_timestamp", ascending=False))
 ```
 
-**Check:** the `{this is not valid json` row is there with its partition and offset. Running the cell again doesn't change the row count (tested: 7 rows, then still 7).
+**Check:** the `{this is not valid json` row is there with its partition and offset. Running the cell again doesn't change the row count (tested: 1 row at partition 0, then still 1 after the second run).
 
 **Think-about answer:** the checkpoint records *this* stream's progress through its source. The dead-letter stream reads the bronze table, the main stream reads Event Hub: different sources, different progress. Sharing one checkpoint would make Spark fail (the checkpoint doesn't match the query) or lose track of what each stream has processed.
 
@@ -159,7 +162,7 @@ display(spark.sql(f"""
 """))
 ```
 
-**Check** against a batch query (tested: identical, 34 rows):
+**Check** against a batch query (tested: identical, 14 rows):
 
 ```python
 display(spark.sql(f"""
@@ -174,9 +177,10 @@ display(spark.sql(f"""
 **Bonus: append mode with a watermark.** Without a watermark, append mode fails:
 
 ```
-[STREAMING_OUTPUT_MODE.UNSUPPORTED_OPERATION] Invalid streaming output mode: append.
-This output mode is not supported for streaming aggregations without watermark ...
+Append output mode not supported when there are streaming aggregations on streaming DataFrames/DataSets without watermark;
 ```
+
+(On serverless: `[STREAMING_OUTPUT_MODE.UNSUPPORTED_OPERATION] Invalid streaming output mode: append ...`.)
 
 With a watermark (use a new table and checkpoint):
 
@@ -196,7 +200,7 @@ append_query = (
 append_query.awaitTermination()
 ```
 
-**Bonus answer:** in append mode, a window is written once and never updated. Spark only writes it when it's sure no more data can arrive for it: when the watermark (latest event time seen minus 2 minutes) has passed the end of the window. So the most recent windows are missing until newer events push the watermark forward. Complete mode doesn't have this problem, but rewrites the whole result every time, which gets expensive as it grows.
+**Bonus answer:** in append mode, a window is written once and never updated. Spark only writes it when it's sure no more data can arrive for it: when the watermark (latest event time seen minus 2 minutes) has passed the end of the window. So the most recent windows are missing until newer events push the watermark forward. (Tested: complete mode had 4 minutes of data, append mode wrote only the oldest one; the 3 newest minutes were still within the 2-minute watermark.) Complete mode doesn't have this problem, but rewrites the whole result every time, which gets expensive as it grows.
 
 **Common problems**
 - Using `append` without a watermark: the error above.
