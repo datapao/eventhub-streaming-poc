@@ -10,7 +10,7 @@ Live demo plan for the talk and the hands-on exercise after it, using
 - [ ] Use the same cluster you'll present on; confirm `confluent-kafka` installs (cell 3).
 - [ ] Full dry run: `reset_demo=true` once, then run every act below in order.
 - [ ] Set `reset_demo` back to `false`.
-- [ ] Take screenshots of: streaming dashboard under the consume cell, the per-run summary, the parse-error row. They're your fallback if Wi-Fi or Azure fails.
+- [x] Rehearsal done (Dec 1): Acts 1-11 passed on the demo cluster. Its result was kept as the fallback table `poc_events_bronze_backup` (see **Fallbacks**), then the demo was reset.
 
 ## 15 minutes before
 
@@ -198,11 +198,13 @@ Stream is still running from Act 7.
 
 ## Fallbacks
 
+**Backup table:** `cintia-gordos-catalog.streaming_poc.poc_events_bronze_backup` holds the rehearsal result: 68 rows from 9 runs, 2 parse-error rows, and the full streaming history (4 `STREAMING UPDATE` commits). To use it: set the **table** widget to `poc_events_bronze_backup`, run **Config: widgets and secret**, then run the inspect cells (**Latest ingested rows**, **Summary per producer run**, **Parse errors**, **Same key always lands on same partition**, **Delta commits written by the stream**). Don't run **Setup** with `reset_demo=true` while the widget points at the backup: it would drop it.
+
 | Problem | Fallback |
 |---|---|
-| Cluster won't start | Show screenshots; walk through the code instead. |
-| Producer hangs or times out | Check namespace tier and network; skip to Act 4 using data from the rehearsal. |
-| `SaslAuthenticationException` | The secret was rotated or the tier is Basic; use screenshots and tell the story as gotchas #4/#5. |
+| Cluster won't start | Walk through the code; there's nothing to query without compute. Tell it as the cold-start story. |
+| Producer hangs or times out | Check namespace tier and network; otherwise switch to the backup table and continue from Act 4. |
+| `SaslAuthenticationException` | The secret was rotated or the tier is Basic; switch to the backup table and tell the story as gotchas #4/#5. |
 | `NameError` on variables | Cells ran out of order after the restart in cell 3: rerun from the config cell (gotcha #1, worth telling as a live example). |
 | Stream still running from rehearsal | Run the stop cell. |
 
@@ -212,4 +214,4 @@ Stream is still running from Act 7.
 - **Exactly-once?** End-to-end exactly-once into Delta with checkpoint + idempotent Delta commits; the producer side is at-least-once unless idempotence is enabled.
 - **Why not Lakeflow Spark Declarative Pipelines?** Good production option: managed checkpoints, expectations for bad records, built-in monitoring. This POC shows the underlying Structured Streaming mechanics.
 - **Cost?** Standard tier is billed per throughput unit-hour plus ingress events; `availableNow` lets you stream without paying for always-on compute.
-- **Auth in production?** Azure AD OAuth (OAUTHBEARER) instead of SAS; see the auth section in the guidelines doc.
+- **Auth in production?** Microsoft Entra ID OAuth (OAUTHBEARER) instead of SAS; see the auth section in the guidelines doc.
