@@ -8,7 +8,7 @@ Solutions for `docs/exercise.md`. Variable names match the `ingest_poc` notebook
 
 ## Level 0: Setup
 
-No code. The only change is the **table** widget: `poc_events_<name>`. Checkpoint and table names are derived from it in the setup cell, so every participant gets their own.
+No code. Participants set the **catalog** and **schema** widgets to one of the options in `exercise.md` (A: own catalog + `streaming_poc`, B: `datapao_cns` + `streaming_poc_<name>`, C: a catalog from a workspace admin), and the **table** widget to `poc_events_<name>`. Checkpoint and table names are derived from these in the setup cell, so every participant gets their own.
 
 **Check:** **Summary per producer run** shows the participant's `run_id` with 10 events, 0 parse errors.
 
@@ -16,7 +16,7 @@ No code. The only change is the **table** widget: `poc_events_<name>`. Checkpoin
 - Consume cell hangs for minutes with no output or error: the notebook is attached to **serverless**. The producer works there, but the Spark Kafka reader never connects to Event Hub (seen in testing, Dec 1). Switch to the cluster and re-run from the top.
 - Secret access error in **Config**: the participant needs READ on the `streaming-poc-cintia` secret scope.
 - `NameError`: cells run before the install cell's Python restart finished. Re-run from **Config** down.
-- Permission error creating the table or checkpoint: missing rights on `cintia-gordos-catalog.streaming_poc` or the `checkpoints` volume.
+- Permission error in the setup cell (`CREATE SCHEMA` / `CREATE VOLUME`): they can't create objects in the catalog they picked. Move to the next option (A, then B, then C). For C they ask a workspace admin in the **it-support** channel on Slack, which won't be quick during the session, so pair them with someone for that day.
 - They also see other participants' runs in the summary: expected, everyone reads the same Event Hub from `earliest`.
 
 ---

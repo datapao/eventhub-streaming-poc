@@ -1,6 +1,6 @@
 # Demo runbook: Event Hub / Kafka / Structured Streaming
 
-Live demo plan for a 60-minute talk, using
+Live demo plan for the talk and the hands-on exercise after it, using
 [`templates/eventhub-kafka-ingestion/ingest_poc`](../templates/eventhub-kafka-ingestion/).
 
 ## Day before (rehearsal)
@@ -14,7 +14,8 @@ Live demo plan for a 60-minute talk, using
 
 ## 15 minutes before
 
-- [ ] Start the cluster (cold start can take 5+ minutes).
+- [ ] Start the cluster (cold start takes about 7 minutes).
+- [ ] **Event Hub keeps events for only 1 hour.** If anything was produced more than an hour ago and never consumed (for example during an early rehearsal), reset first: set `reset_demo=true`, run **Config** and **Setup**, then set `reset_demo=false` and run **Config** again. Otherwise the first consume can fail, because the checkpoint points at events that no longer exist.
 - [ ] Open the notebook, **Clear all outputs**, zoom the browser to 125-150%.
 - [ ] Widgets: `num_test_events=10`, `trigger_interval` empty, `include_bad_event=false`, `reset_demo=false`.
 - [ ] Run cells 3-6 (pip/restart, config, setup) ahead of time so the demo starts warm.
@@ -24,13 +25,16 @@ Live demo plan for a 60-minute talk, using
 
 | # | Section | Minutes |
 |---|---|---|
-| 1 | Why streaming (batch vs. streaming, latency vs. cost) | 5 |
-| 2 | Kafka concepts: topic, partition, offset, key, consumer group, retention | 10 |
-| 3 | Event Hub vs. Kafka: what maps, what doesn't | 7 |
-| 4 | Architecture + auth (diagram and SAS vs. AAD table from the guidelines doc) | 5 |
-| 5 | Live demo (acts below) | 20 |
+| 1 | Why streaming (batch vs. streaming, latency vs. cost) | 3 |
+| 2 | Kafka concepts: topic, partition, offset, key, consumer group, retention | 5 |
+| 3 | Event Hub vs. Kafka: what maps, what doesn't | 3 |
+| 4 | Architecture + auth (SAS vs. Microsoft Entra ID) | 3 |
+| 5 | Live demo (acts below) | 15-18 |
 | 6 | Gotchas + path to production | 8 |
 | 7 | Q&A | 5 |
+| 8 | Hands-on exercise (`docs/exercise.md` on `main`) | 30-60 |
+
+Slides 1-4 are scripted in `talk-script.md`. **Before the exercise** (e.g. at the start of Q&A): start the cluster `streaming-exercise-shared` (about 7 minutes cold start) and share the link to `docs/exercise.md`.
 
 Concept mapping slide for section 3:
 
@@ -182,7 +186,7 @@ Stream is still running from Act 7.
 5. Run **Consume Event Hub stream into bronze Delta**.
 6. Run **Summary per producer run**.
 
-**Expect:** `Reset: dropped ...`; after consuming, all runs still inside Event Hub retention are back.
+**Expect:** `Reset: dropped ...`; after consuming, all runs still inside Event Hub retention (1 hour) are back.
 
 **Say:** "One warning before we finish. The checkpoint is the stream's memory. If I delete it, the stream doesn't know where it was, so it starts again from the oldest data the Event Hub still keeps. Here, that's convenient: everything comes back. In production, it means processing days of data again. So protect the checkpoint as carefully as the table itself."
 

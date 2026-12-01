@@ -23,7 +23,7 @@ This covers sections 1-4 of the talk outline in `demo-runbook.md`. Each slide ha
 - Your name, date
 
 **Say:**
-"Hi everyone. Today we're talking about streaming: what it is, why it keeps showing up in our projects, and how to actually build it on Databricks. First, about fifteen minutes of concepts: why streaming matters, the basics of Kafka, and how Azure Event Hub fits in. Then I'll show you a live demo of a pipeline I built, and we'll finish with questions. You don't need any Kafka experience for this. If you know what a table and a batch job are, you're ready."
+"Hi everyone. Today we're talking about streaming: what it is, why it keeps showing up in our projects, and how to actually build it on Databricks. First, about fifteen minutes of concepts: why streaming matters, the basics of Kafka, and how Azure Event Hub fits in. Then I'll show you a live demo of a pipeline I built, we'll take questions, and at the end you'll get hands-on with it yourselves in an exercise. You don't need any Kafka experience for this. If you know what a table and a batch job are, you're ready."
 
 ### Slide 2: Data doesn't arrive in batches
 
